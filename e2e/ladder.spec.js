@@ -5,6 +5,8 @@ import { test, expect } from '@playwright/test';
 const DELIBERATE_4XX = /status of 4\d\d/;
 
 test.beforeEach(async ({ page, request }, testInfo) => {
+  // The Real-or-mock modal opens on a fresh session and covers the page: mark it seen (the modal test below clears this).
+  await page.addInitScript(() => { try { sessionStorage.setItem('ptl-mode-seen-mock', '1'); } catch { /* no storage */ } });
   const r = await request.post('/api/reset', { data: {} });
   expect(r.status()).toBe(200);
   testInfo.annotations.push({ type: 'console', description: 'collected' });
@@ -21,7 +23,7 @@ const rungHeading = (page, name) => page.getByRole('heading', { name: `Your trus
 
 test('the ladder climbs 0 to 3 in the browser', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByText(/MOCK\. Simulated\. No real company, no PingOne tenant/)).toBeVisible();
+  await expect(page.getByTestId('banner')).toHaveCount(0);
   await expect(rungHeading(page, 'Guest browsing')).toBeVisible();
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(rungHeading(page, 'Member signed in')).toBeVisible();
@@ -106,11 +108,10 @@ test('the page has no horizontal scroll at 375 px', async ({ page }) => {
 });
 
 for (const scheme of ['light', 'dark']) {
-  test(`the page renders in ${scheme} mode with a readable banner`, async ({ page }) => {
+  test(`the page renders in ${scheme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/');
-    const banner = page.locator('.banner');
-    await expect(banner).toBeVisible();
+    await expect(page.getByTestId('banner')).toHaveCount(0);
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(bg).not.toBe('rgba(0, 0, 0, 0)');
     await page.screenshot({ path: `${test.info().outputDir}/${scheme}.png`, fullPage: true });
@@ -196,7 +197,6 @@ test('the header toggle is Mock | Live: Mock is on, and Live is disabled with a 
   await expect(page.getByTestId('live-note')).toBeHidden();
   expect(await live.evaluate((o) => o.disabled)).toBe(true);
   await expect(live).toHaveAttribute('title', /Live mode is not available in this lab/);
-  await expect(page.getByTestId('banner')).toContainText('MOCK. Simulated.');
   // The server answers 409 for Real and stays in mock.
   const base = new URL(page.url()).origin;
   const refused = await page.request.post('/api/mode', { data: { source: 'real' }, headers: { origin: base } });
@@ -209,14 +209,14 @@ test('the header toggle is Mock | Live: Mock is on, and Live is disabled with a 
   await expect(select).toHaveValue('mock');
 });
 
-test('presenter mode: P toggles it, Esc leaves it, the banner stays, modifier keys and typing in a field do nothing', async ({ page }) => {
+test('presenter mode: P toggles it, Esc leaves it, no banner appears, modifier keys and typing in a field do nothing', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Your trust level: Guest browsing' })).toBeVisible();
   const app = page.locator('.app');
   const banner = page.getByTestId('banner');
   await page.keyboard.press('p');
   await expect(app).toHaveClass(/app--presenter/);
-  await expect(banner).toBeVisible();
+  await expect(banner).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Raw trace' })).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(app).not.toHaveClass(/app--presenter/);
@@ -230,7 +230,7 @@ test('presenter mode: P toggles it, Esc leaves it, the banner stays, modifier ke
   await page.getByLabel('Reason (required)').blur();
   await page.keyboard.press('P');
   await expect(app).toHaveClass(/app--presenter/);
-  await expect(banner).toBeVisible();
+  await expect(banner).toHaveCount(0);
 });
 
 test('buttons that cannot act are aria-disabled, not disabled, and keep keyboard focus', async ({ page }) => {
@@ -291,4 +291,23 @@ test('at 375 px no visible diagram node is covered, and the dark attribution is 
   expect(result.covered, 'nodes covered by something else').toEqual([]);
   expect(result.controlsCount, 'the controls are not drawn on the canvas').toBe(0);
   expect(result.attributionBg, 'attribution follows the dark surface token').toBe('rgb(23, 32, 51)');
+});
+
+test('a fresh session opens on the MOCK modal, Got it closes it, and a reload in the same session does not show it again', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL }); // no pre-dismiss script: a fresh session
+  const page = await context.newPage();
+  await page.goto('/');
+  const modal = page.getByTestId('mode-modal');
+  await expect(modal).toBeVisible();
+  await expect(modal).toHaveAttribute('data-mode', 'mock');
+  await expect(modal).toContainText('MOCK');
+  await expect(modal).toContainText('no PingOne tenant');
+  await expect(page.getByTestId('banner')).toHaveCount(0);
+  await page.getByTestId('mode-modal-ok').click();
+  await expect(modal).toHaveCount(0);
+  await page.reload();
+  await expect(rungHeading(page, 'Guest browsing')).toBeVisible();
+  await expect(page.getByTestId('mode-modal')).toHaveCount(0);
+  await expect(page.getByTestId('banner')).toHaveCount(0);
+  await context.close();
 });

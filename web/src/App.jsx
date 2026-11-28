@@ -4,15 +4,18 @@ import Json from "./components/JsonPane.jsx";
 import VerifyMark from "./components/VerifyMark.jsx";
 import TopMenu, { applyFontSize } from './top-menu/TopMenu.jsx';
 import TalkTrackDialog from "./talk-track/TalkTrackDialog.jsx";
-// Opened from Customer Agent LAB (UC23 routes here): strip below the banner + header Back only; nothing is preselected.
+// Opened from Customer Agent LAB (UC23 routes here): strip first in the page + header Back only; nothing is preselected.
 import ReturnLink from "./return-link/ReturnLink.jsx";
 import { createApi } from './api.js';
 import { RUNG_NAMES as DEFAULT_NAMES, RUNG_NEEDS as DEFAULT_NEEDS, OUTCOME_TEXT, reasonText } from './copy.js';
 import { DiagramPanel } from './Diagram.jsx';
+import ModeModal from './mode-modal/ModeModal.jsx';
 
 const PHONE_POLL_MS = 2000;
-// Rule 2: the banner says what is simulated, on every view, in presenter mode too. The mode it names is the page's mode.
-const BANNER = 'MOCK. Simulated. No real company, no PingOne tenant, no real money. Every proof here is minted by this lab. The mock phone is same-origin, so the requester can reach it: this lab does not show a separate approval channel.';
+// Rule 2: the Real-or-mock modal (shared mode-modal) says what is simulated when the page opens. The lab is always Mock (Live is refused), so the mode is fixed.
+const MODE_LINES = {
+  mock: 'Simulated: no real company, no PingOne tenant, no real money, and every proof is minted by this lab. The mock phone is same-origin, so the requester can reach it: this lab does not show a separate approval channel.',
+};
 const LIVE_FALLBACK = 'Live mode is not available in this lab: it has no live provider or tenant to talk to. It stays in Mock, which runs fully offline.';
 const TYPING = /^(INPUT|TEXTAREA|SELECT)$/;
 
@@ -198,7 +201,6 @@ export function App({ api = DEFAULT_API } = {}) {
         {/* Sign in here is a mock in-page ladder rung in the card below, not a real authentication flow, so it stays outside the menu. */}
       </header>
       <main id="main" tabIndex={-1}>
-        <p className="banner" role="note" data-state="mock" data-testid="banner">{BANNER}</p>
         <ReturnLink app="progressive-trust-ladder" />
         <p className="muted head__intro">{words.subtitle}</p>
         {customer && customer.name ? <p className="muted" data-testid="customer-name">For <span className="customer">{customer.name}</span>.</p> : null}
@@ -306,12 +308,13 @@ export function App({ api = DEFAULT_API } = {}) {
           <DiagramPanel api={api} resetSignal={resetSignal} />
         </section>
       </main>
+      <ModeModal mode="mock" lines={MODE_LINES} storageKey="ptl-mode" />
       <TalkTrackDialog isOpen={talkOpen} onClose={() => setTalkOpen(false)} talk={(track && typeof track.text === 'string') ? [{ id: 's1', title: 'Talk track', say: track.text }] : []} />
     </div>
   );
 }
 
-// Helper components, defined after App so the page's first markup in this file is the simulation banner (P2).
+// Helper components, defined after App.
 // A button that cannot act right now is aria-disabled, not disabled: it keeps keyboard focus and a press does nothing.
 const Act = ({ off, onAct, children, ...rest }) => (
   <button type="button" aria-disabled={off ? 'true' : undefined} onClick={() => { if (!off) onAct(); }} {...rest}>{children}</button>

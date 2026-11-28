@@ -24,12 +24,12 @@ describe('return link', () => {
     for (const [h, f] of pins) expect(createHash('sha256').update(fs.readFileSync(path.join(dir, f))).digest('hex'), f).toBe(h);
   });
 
-  it('?from=customer-agent: banner first, strip right below, header Back in the tools', async () => {
+  it('?from=customer-agent: the strip is first in the page, header Back in the tools', async () => {
     window.history.replaceState(null, '', '/?from=customer-agent&uc=UC23&vertical=banking');
     show();
     const note = await screen.findByRole('note', NOTE);
     expect(note.textContent).toContain('UC23');
-    expect(screen.getByTestId('banner').nextElementSibling).toBe(note);
+    expect(document.querySelector('main').firstElementChild).toBe(note);
     expect(document.querySelector('.shell-bar a.return-link, .shell-bar button.return-link')).toBeNull(); // the header Back is gone: the TopMenu replaced it
     expect(screen.getAllByRole('button', { name: /Back to Customer Agent LAB/ })).toHaveLength(1); // the header Back is gone: the TopMenu replaced it
   });
@@ -38,7 +38,7 @@ describe('return link', () => {
     for (const q of ['/', '/?from=elsewhere&uc=UC23', '/?from=customer-agent&uc=%3Cb%3E', '/?from=customer-agent&uc=UC23&vertical=a%20b']) {
       window.history.replaceState(null, '', q);
       show();
-      await screen.findByTestId('banner');
+      await screen.findByTestId('mode-modal');
       expect(screen.queryByRole('button', { name: /Back to/ })).toBeNull();
       expect(screen.queryByRole('note', NOTE)).toBeNull();
       cleanup();

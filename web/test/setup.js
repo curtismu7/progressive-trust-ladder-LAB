@@ -10,3 +10,6 @@ if (typeof globalThis.localStorage === 'undefined' || !globalThis.localStorage.c
   const store = new Map();
   globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k), clear: () => store.clear(), key: (i) => [...store.keys()][i] ?? null, get length() { return store.size; } };
 }
+
+// The Real-or-mock modal is dismissed once per browser session (sessionStorage): every test starts with it open again.
+afterEach(() => { try { sessionStorage.clear(); } catch { /* no storage */ } });
