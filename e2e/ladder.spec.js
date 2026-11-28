@@ -17,20 +17,20 @@ test.afterEach(async ({ page }) => {
 });
 
 const status = (page) => page.getByRole('status');
-const rungHeading = (page, name) => page.getByRole('heading', { name: `Your rung: ${name}` });
+const rungHeading = (page, name) => page.getByRole('heading', { name: `Your trust level: ${name}` });
 
 test('the ladder climbs 0 to 3 in the browser', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByText(/MOCK\. Simulated\. No bank, no PingOne tenant/)).toBeVisible();
-  await expect(rungHeading(page, 'Public')).toBeVisible();
+  await expect(page.getByText(/MOCK\. Simulated\. No real company, no PingOne tenant/)).toBeVisible();
+  await expect(rungHeading(page, 'Guest browsing')).toBeVisible();
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(rungHeading(page, 'Signed in')).toBeVisible();
+  await expect(rungHeading(page, 'Member signed in')).toBeVisible();
   await page.getByRole('button', { name: 'Step-up check' }).click();
-  await expect(rungHeading(page, 'Step-up satisfied')).toBeVisible();
+  await expect(rungHeading(page, 'Identity re-checked')).toBeVisible();
   await page.getByLabel(/Amount/).fill('800');
   await page.getByRole('button', { name: 'Ask phone to approve' }).click();
   await page.getByRole('button', { name: 'Approve on phone' }).click();
-  await expect(rungHeading(page, 'CIBA approved')).toBeVisible({ timeout: 20_000 });
+  await expect(rungHeading(page, 'Booking approved')).toBeVisible({ timeout: 20_000 });
 });
 
 test('a payment above 600 is refused at rung 2 and allowed once the phone approves', async ({ page }) => {
@@ -43,9 +43,9 @@ test('a payment above 600 is refused at rung 2 and allowed once the phone approv
   await page.getByRole('button', { name: 'Ask phone to approve' }).click();
   await page.getByRole('button', { name: 'Approve on phone' }).click();
   await expect(page.getByText('No requests waiting.')).toBeVisible();
-  await expect(rungHeading(page, 'CIBA approved')).toBeVisible({ timeout: 20_000 });
+  await expect(rungHeading(page, 'Booking approved')).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Send payment' }).click();
-  await expect(status(page)).toHaveText(/Payment: done\. Rung 2 \(Step-up satisfied\)\./);
+  await expect(status(page)).toHaveText(/Payment: done\. Rung 2 \(Identity re-checked\)\./);
 });
 
 test('the phone deny path refuses the payment and keeps rung 2', async ({ page }) => {
@@ -56,10 +56,10 @@ test('the phone deny path refuses the payment and keeps rung 2', async ({ page }
   await page.getByRole('button', { name: 'Ask phone to approve' }).click();
   await page.getByRole('button', { name: 'Deny on phone' }).click();
   // The status line changes by itself: the page's tick picks up the denial within a few seconds, with no click.
-  await expect(status(page)).toHaveText(/The phone denied the request\. The payment stays refused\./, { timeout: 10_000 });
+  await expect(status(page)).toHaveText(/The trip app declined the request\. The booking stays unconfirmed\./, { timeout: 10_000 });
   await page.getByRole('button', { name: 'Send payment' }).click();
   await expect(status(page)).toHaveText(/The phone denied the request\. Rung 2\./);
-  await expect(rungHeading(page, 'Step-up satisfied')).toBeVisible();
+  await expect(rungHeading(page, 'Identity re-checked')).toBeVisible();
 });
 
 test('a step down needs a reason and is recorded in the history', async ({ page }) => {
@@ -71,7 +71,7 @@ test('a step down needs a reason and is recorded in the history', async ({ page 
   await expect(status(page)).toHaveText(/Step down: a reason is required to step down\./);
   await page.getByLabel('Reason (required)').fill('customer asked to step down');
   await page.getByRole('button', { name: 'Step down' }).click();
-  await expect(rungHeading(page, 'Signed in')).toBeVisible();
+  await expect(rungHeading(page, 'Member signed in')).toBeVisible();
   await expect(page.locator('ol.history').filter({ hasText: 'customer asked to step down' })).toContainText('explicit');
 });
 
@@ -85,7 +85,7 @@ test('a risk score that rises refuses a payment that the amount alone would allo
   await page.getByRole('button', { name: 'Send payment' }).click();
   await expect(status(page)).toHaveText(/Payment: Not enough trust for this payment yet\. Rung 2\./);
   await page.locator('#risk').fill('0');
-  await expect(rungHeading(page, 'Step-up satisfied')).toBeVisible();
+  await expect(rungHeading(page, 'Identity re-checked')).toBeVisible();
 });
 
 test('keyboard only: sign-in works with Tab and Enter', async ({ page }) => {
@@ -93,13 +93,13 @@ test('keyboard only: sign-in works with Tab and Enter', async ({ page }) => {
   // The shared TopMenu adds controls before the page's buttons; walk Tab until Sign in is focused.
   await page.getByRole('button', { name: 'Sign in' }).focus();
   await page.keyboard.press('Enter');
-  await expect(rungHeading(page, 'Signed in')).toBeVisible();
+  await expect(rungHeading(page, 'Member signed in')).toBeVisible();
 });
 
 test('the page has no horizontal scroll at 375 px', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');
-  await expect(rungHeading(page, 'Public')).toBeVisible();
+  await expect(rungHeading(page, 'Guest browsing')).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   await page.screenshot({ path: `${test.info().outputDir}/mobile-375.png`, fullPage: true });
@@ -130,9 +130,9 @@ test('the Reset button clears the rung and the history', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.getByRole('button', { name: 'Step-up check' }).click();
-  await expect(rungHeading(page, 'Step-up satisfied')).toBeVisible();
+  await expect(rungHeading(page, 'Identity re-checked')).toBeVisible();
   await page.getByRole('button', { name: 'Reset', exact: true }).click();
-  await expect(rungHeading(page, 'Public')).toBeVisible();
+  await expect(rungHeading(page, 'Guest browsing')).toBeVisible();
   await expect(page.getByText('No changes yet.')).toBeVisible();
 });
 
@@ -211,7 +211,7 @@ test('the header toggle is Mock | Live: Mock is on, and Live is disabled with a 
 
 test('presenter mode: P toggles it, Esc leaves it, the banner stays, modifier keys and typing in a field do nothing', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Your rung: Public' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your trust level: Guest browsing' })).toBeVisible();
   const app = page.locator('.app');
   const banner = page.getByTestId('banner');
   await page.keyboard.press('p');
@@ -241,7 +241,7 @@ test('buttons that cannot act are aria-disabled, not disabled, and keep keyboard
   await stepUp.focus();
   await page.keyboard.press('Enter');
   await expect(stepUp).toBeFocused();
-  await expect(page.getByRole('heading', { name: 'Your rung: Public' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your trust level: Guest browsing' })).toBeVisible();
 });
 
 test('the talk track section shows the presenter path as text', async ({ page }) => {

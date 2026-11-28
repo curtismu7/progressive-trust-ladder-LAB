@@ -20,7 +20,9 @@ const setup = () => {
 describe('the page', () => {
   it('says MOCK on the banner and shows the four rungs with rung 0 current', async () => {
     setup();
-    expect(await screen.findByText(/MOCK\. Simulated\. No bank, no PingOne tenant/)).toBeInTheDocument();
+    const banner = await screen.findByText(/MOCK\. Simulated\. No real company, no PingOne tenant/);
+    expect(banner).toBeInTheDocument();
+    expect(banner.textContent).not.toMatch(/bank|airline|AirGuard/i); // the banner is the same on every vertical
     const ladder = screen.getByRole('list', { name: 'Trust ladder' });
     expect(within(ladder).getAllByRole('listitem')).toHaveLength(4);
     expect(within(ladder).getAllByRole('listitem')[0]).toHaveAttribute('aria-current', 'step');
