@@ -12,7 +12,7 @@ import { DiagramPanel } from './Diagram.jsx';
 
 const PHONE_POLL_MS = 2000;
 // Rule 2: the banner says what is simulated, on every view, in presenter mode too. The mode it names is the page's mode.
-const BANNER = 'MOCK. Simulated. No bank, no PingOne tenant, no real money. Every proof here is minted by this lab. The mock phone is same-origin, so the requester can reach it: this lab does not show a separate approval channel.';
+const BANNER = 'MOCK. Simulated. No real company, no PingOne tenant, no real money. Every proof here is minted by this lab. The mock phone is same-origin, so the requester can reach it: this lab does not show a separate approval channel.';
 const LIVE_FALLBACK = 'Live mode is not available in this lab: it has no live provider or tenant to talk to. It stays in Mock, which runs fully offline.';
 const TYPING = /^(INPUT|TEXTAREA|SELECT)$/;
 

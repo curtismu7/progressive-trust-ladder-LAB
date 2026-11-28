@@ -1,11 +1,11 @@
 # progressive-trust-ladder-LAB (D29)
 
-Demo tier standalone, Node 26 only, Docker (OrbStack) only. A bank customer's personal agent moves up a ladder of trust as risk and payment size rise: 0 public, 1 signed in, 2 step-up satisfied, 3 CIBA approved. Each rung is gated by a proof. MOCK only: no tenant, no outbound network. Live is refused (no live provider). Repo: `curtismu7/progressive-trust-ladder-LAB` (internal; created by the owner).
+Demo tier standalone, Node 26 only, Docker (OrbStack) only. A traveller's chat agent at AirGuard Airlines (fictional; the default `airlines` story pack) moves up a ladder of trust as risk and booking size rise: 0 public, 1 signed in, 2 step-up satisfied, 3 CIBA approved. Each rung is gated by a proof. MOCK only: no tenant, no outbound network. Live is refused (no live provider). Repo: `curtismu7/progressive-trust-ladder-LAB` (internal; created by the owner).
 
 ## Layout
 - `core/` pure rung model (`src/ladder.js`), mock CIBA store and approver (`src/ciba.js`), vendored step-up helpers (`src/stepup.js`). No I/O.
 - `server/src/` Express API (`app.js`), `guards.js`, `session.js`, `config.js`, `settings.js`, `netguard.js`, `doctor.js`, `diagrams.js`, `stories.js`, `talkTrack.js`, `customerConfig.js`, `workspace.js`; `vendor/diagram-validate.js` (vendored, sha pinned).
-- `server/data/`: `diagrams/progressive-trust-ladder.json` (diagram-studio/1), `stories/*.json` (bank, travel, healthcare), `talk-track.json`.
+- `server/data/`: `diagrams/progressive-trust-ladder.json` (diagram-studio/1), `stories/*.json` (airlines is the default; bank, travel, healthcare), `talk-track.json`.
 - `web/` React + Vite (`src/App.jsx`, `Diagram.jsx`, `api.js`, `copy.js`, `styles.css`, `styles/standalone-ui.css` vendored). Vitest in `web/test/`.
 - `e2e/` Playwright. `scripts/` doctor, reset, build-talk-track, validate-content-pack. `docs/` talk-track.md (generated), shelf-entry.json.
 

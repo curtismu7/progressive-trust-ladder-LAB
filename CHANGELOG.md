@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- AirGuard Airlines (a fictional airline) is the default story: a new `airlines` story pack is `DEFAULT_VERTICAL`; the banner no longer says "bank"; the talk track and example customer config follow. The `bank`, `healthcare` and `travel` packs still load, and an unknown vertical is still refused at start.
 - The header shows this lab's own Verified / In progress mark (set on the demo shelf) beside the Shelf link, through the shared verify-mark vendored from AI-DEMO-Standalone `shared/verify-mark` (#238). Nothing shows when the shelf has no mark for the lab or cannot be reached.
 
 ## 0.4.0 (moved to the -LAB standard, 2026-11-01)

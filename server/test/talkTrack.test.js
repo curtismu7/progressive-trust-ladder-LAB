@@ -29,7 +29,7 @@ test('the route serves the rendered talk track as plain text under the title "Ta
 test('the data covers the path: a step for each rung, a Reset step, the limits, and the Mock | Live and presenter lines', () => {
   const d = loadTalkTrackData();
   const titles = d.steps.map((s) => s.title);
-  for (const t of ['Rung 0: Public', 'Rung 1: Signed in', 'Rung 2: Step-up satisfied', 'Rung 3: CIBA approved', 'Reset']) assert.ok(titles.includes(t), t);
+  for (const t of ['Rung 0: Guest browsing', 'Rung 1: Member signed in', 'Rung 2: Identity re-checked', 'Rung 3: Booking approved', 'Reset']) assert.ok(titles.includes(t), t);
   const text = renderTalkTrack(d);
   assert.match(text, /\*\*Mock \| Live\*\*/);
   assert.match(text, /\*\*P\*\* key; \*\*Esc\*\* leaves it/);

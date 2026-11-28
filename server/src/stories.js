@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 export const STORY_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../data/stories');
 export const STORY_SCHEMA = 'ptl-story/1';
-export const DEFAULT_VERTICAL = 'bank';
+export const DEFAULT_VERTICAL = 'airlines';
 const TOKEN = /\{\{\s*([a-z]+)\.([a-zA-Z][a-zA-Z0-9]*)\s*\}\}/g;
 const REQUIRED_CAST = ['agent', 'customer', 'approver', 'provider'];
 const REQUIRED_VOCAB = ['firm', 'payment', 'payments', 'pay', 'phone', 'approver'];

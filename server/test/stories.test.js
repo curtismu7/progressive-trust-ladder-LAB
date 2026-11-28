@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { loadStories, renderStory, checkStoryShape, STORY_DIR } from '../src/stories.js';
+import { loadStories, renderStory, checkStoryShape, STORY_DIR, DEFAULT_VERTICAL } from '../src/stories.js';
+import { loadTalkTrackData, renderTalkTrack } from '../src/talkTrack.js';
 import { createApp } from '../src/app.js';
 
 const TOKEN = /\{\{\s*([a-z]+)\.([a-zA-Z][a-zA-Z0-9]*)\s*\}\}/g;
@@ -15,10 +16,10 @@ const rawPacks = () => fs.readdirSync(STORY_DIR).filter((f) => f.endsWith('.json
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ptl-stories-'));
 test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-test('exactly three fictional vertical packs load: bank, healthcare and travel', () => {
+test('exactly four fictional vertical packs load: airlines, bank, healthcare and travel', () => {
   const packs = loadStories();
-  assert.deepEqual([...packs.keys()].sort(), ['bank', 'healthcare', 'travel']);
-  assert.equal(rawPacks().length, 3);
+  assert.deepEqual([...packs.keys()].sort(), ['airlines', 'bank', 'healthcare', 'travel']);
+  assert.equal(rawPacks().length, 4);
 });
 
 test('a token in ANY vertical must resolve: every {{cast.*}} and {{vocab.*}} in the raw files has a defined value', () => {
@@ -85,7 +86,7 @@ test('the ladder is said in each vertical\'s words: the rung names differ from t
   const packs = loadStories();
   const bank = packs.get('bank').rungs.map((r) => r.name);
   assert.deepEqual(bank, ['Public', 'Signed in', 'Step-up satisfied', 'CIBA approved']);
-  for (const id of ['travel', 'healthcare']) {
+  for (const id of ['airlines', 'travel', 'healthcare']) {
     const names = packs.get(id).rungs.map((r) => r.name);
     assert.equal(names.length, 4);
     assert.notDeepEqual(names, bank, id);
@@ -102,4 +103,52 @@ test('the app serves the story of the vertical the customer config names, and re
     assert.equal(body.rungs[0].name, 'Browsing');
   } finally { await new Promise((r) => server.close(r)); }
   assert.throws(() => createApp({ webDist: '/nonexistent-web-dist', customer: { vertical: 'space' } }), /no story pack for vertical space/);
+});
+
+// AirGuard Airlines is the default story (airlines vertical).
+const RETIRED = ['Meridian Air', 'Meridian Journeys', 'Vellum', 'Tessera', 'Fabrikam', 'Northwind', 'Contoso', 'Harbor', 'Skyline Air', 'Larkspur'];
+
+test('the default vertical is airlines, and a fresh app (no customer config) tells the AirGuard Airlines story', async () => {
+  assert.equal(DEFAULT_VERTICAL, 'airlines');
+  const app = createApp({ webDist: '/nonexistent-web-dist' });
+  const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
+  try {
+    const body = await (await fetch(`http://127.0.0.1:${server.address().port}/api/story`)).json();
+    assert.equal(body.id, 'airlines');
+    assert.equal(body.vocab.firm, 'AirGuard Airlines');
+    assert.match(body.title, /^AirGuard Airlines:/);
+    assert.match(body.subtitle, /^At AirGuard Airlines, your passenger chat agent/); // the page renders the subtitle, so the brand shows
+  } finally { await new Promise((r) => server.close(r)); }
+});
+
+test('the airline run carries no retired name and no bank wording: story, talk track, example config', async () => {
+  const story = loadStories().get('airlines');
+  const talk = renderTalkTrack(loadTalkTrackData());
+  const example = fs.readFileSync(path.join(STORY_DIR, '../../../customer.config.example.json'), 'utf8');
+  const raw = fs.readFileSync(path.join(STORY_DIR, 'airlines.json'), 'utf8');
+  for (const [where, text] of [['story', JSON.stringify(story)], ['raw pack', raw], ['talk track', talk], ['example config', example]]) {
+    for (const old of RETIRED) assert.equal(text.includes(old), false, `${where} still says ${old}`);
+    assert.equal(/\bbank/i.test(text), false, `${where} still says bank`);
+  }
+});
+
+test('the other packs still render under their own brand when a customer config names them', async () => {
+  for (const [id, firm] of [['bank', 'Vellum Savings'], ['healthcare', null], ['travel', 'Tessera Travel'], ['airlines', 'AirGuard Airlines']]) {
+    const app = createApp({ webDist: '/nonexistent-web-dist', customer: { vertical: id } });
+    const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
+    try {
+      const body = await (await fetch(`http://127.0.0.1:${server.address().port}/api/story`)).json();
+      assert.equal(body.id, id);
+      if (firm) assert.equal(body.vocab.firm, firm);
+      assert.match(body.title, new RegExp(`^${body.vocab.firm}:`));
+    } finally { await new Promise((r) => server.close(r)); }
+  }
+});
+
+test('an airline pack that names a token it does not define is refused (the undefined-token check covers airlines)', () => {
+  const bad = JSON.parse(fs.readFileSync(path.join(STORY_DIR, 'airlines.json'), 'utf8'));
+  bad.rungs[3].needs = 'Approved by the {{vocab.tool}}.';
+  const d = fs.mkdtempSync(path.join(dir, 'air-'));
+  fs.writeFileSync(path.join(d, 'airlines.json'), JSON.stringify(bad));
+  assert.throws(() => loadStories(d), /undefined token \{\{vocab\.tool\}\}/);
 });

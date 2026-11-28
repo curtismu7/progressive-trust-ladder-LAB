@@ -19,9 +19,9 @@ test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 const fileWith = (name, text) => { const f = path.join(dir, name); fs.writeFileSync(f, text); return f; };
 
 test('the committed example is valid and the sanitized brand has an on-colour', () => {
-  const r = validateCustomerConfig(example, { verticals: ['bank'] });
+  const r = validateCustomerConfig(example, { verticals: ['airlines'] });
   assert.deepEqual(r.errors, []);
-  assert.equal(r.config.name, 'Example Bank');
+  assert.equal(r.config.name, 'AirGuard Airlines');
   assert.equal(r.config.brand.primary, '#1f7a45');
   assert.match(r.config.brand.on, /^#(ffffff|051727)$/);
 });
@@ -89,7 +89,7 @@ test('the app serves only the validated customer settings on GET /api/config', a
   try {
     const res = await fetch(`http://127.0.0.1:${server.address().port}/api/config`);
     const body = await res.json();
-    assert.equal(body.customer.name, 'Example Bank');
+    assert.equal(body.customer.name, 'AirGuard Airlines');
     assert.equal(body.customer.brand.primary, '#1f7a45');
     assert.deepEqual(Object.keys(body.customer).sort(), ['brand', 'name', 'vertical']);
   } finally { await new Promise((r) => server.close(r)); }

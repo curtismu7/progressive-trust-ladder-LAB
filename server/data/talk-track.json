@@ -2,26 +2,26 @@
   "schema": "ptl-talk-track/1",
   "title": "Talk track: the progressive trust ladder",
   "intro": [
-    "Presenter path, about 8 minutes. Everything on screen is MOCK: no bank, no PingOne tenant, no real money. Say that first, then point at the MOCK banner. The vertical words on the page come from the customer's vertical (`customer.config.json`); the default is the bank pack. The numbers below are the real limits of this lab."
+    "Presenter path, about 8 minutes. Everything on screen is MOCK: no real company, no PingOne tenant, no real money. Say that first, then point at the MOCK banner. The vertical words on the page come from the customer's vertical (`customer.config.json`); the default is the airlines pack (AirGuard Airlines, a fictional airline). The numbers below are the real limits of this lab."
   ],
   "before": [
-    "Open the page and press **Reset** so the rung is 0 (Public), the history is empty and the diagram boxes are back in place.",
+    "Open the page and press **Reset** so the rung is 0 (Guest browsing), the history is empty and the diagram boxes are back in place.",
     "The header shows **Mock | Live**. Mock is the only mode this lab has: Live answers that there is no live provider. Say so if asked, and stay on Mock.",
     "Presenter mode (the button at the top, or the **P** key; **Esc** leaves it) enlarges the text and hides the raw trace and proofs. The MOCK banner stays on screen. Use it on a projector.",
     "The limits: a payment of 300 or less needs rung 1 (signed in); up to 600 needs rung 2 (step-up); up to 1000 needs rung 3 (phone approval). Above 1000 is refused for everyone."
   ],
   "steps": [
     {
-      "title": "Rung 0: Public",
+      "title": "Rung 0: Guest browsing",
       "time": "about 1 minute",
       "lines": [
         ["Say", "\"This is the agent acting for the customer. It starts with no trust at all, and it can only earn more by showing a proof for each step.\""],
         ["Click", "enter 300 and press **Send payment**."],
-        ["Expect", "refused, \"Not enough trust for this payment yet. Rung 0.\" The refusal is the point: the payment never reached the bank because no proof was given."]
+        ["Expect", "refused, \"Not enough trust for this payment yet. Rung 0.\" The refusal is the point: the payment was never sent because no proof was given."]
       ]
     },
     {
-      "title": "Rung 1: Signed in",
+      "title": "Rung 1: Member signed in",
       "time": "about 1 minute",
       "lines": [
         ["Say", "\"Signing in is the first proof. It is fresh for one hour. A second sign-in is refused on purpose: a rung rises one step at a time, each with its own proof.\""],
@@ -30,7 +30,7 @@
       ]
     },
     {
-      "title": "Rung 2: Step-up satisfied",
+      "title": "Rung 2: Identity re-checked",
       "time": "about 2 minutes",
       "lines": [
         ["Say", "\"A bigger payment asks for more. The step-up check is a fresh proof, valid for five minutes.\""],
@@ -40,11 +40,11 @@
       ]
     },
     {
-      "title": "Rung 3: CIBA approved",
+      "title": "Rung 3: Booking approved",
       "time": "about 2 minutes",
       "lines": [
         ["Say", "\"For the largest amounts, the phone decides. The agent asks; the customer's device approves or refuses. The agent cannot approve its own request.\""],
-        ["Click", "enter 800, press **Ask phone to approve**. The mock phone lists \"Pay $800\"."],
+        ["Click", "enter 800, press **Ask phone to approve**. The mock phone lists \"Book $800\"."],
         ["Click", "**Approve on phone**. The page says the phone approved, and the rung moves to 3."],
         ["Click", "**Send payment**. Expect done, rung 3."],
         ["Say", "\"The approval is single use. Send the same payment again and it needs a new approval.\""]
@@ -76,7 +76,7 @@
     }
   ],
   "faq": [
-    ["Is this a real bank?", "\"No. Vellum Savings and every vertical name are fictional. It is a mock, and the banner says so.\""],
+    ["Is this a real airline?", "\"No. AirGuard Airlines and every vertical name are fictional. It is a mock, and the banner says so.\""],
     ["Are the tokens real?", "\"They are minted by this lab and labelled MOCK. The claim values and the windows are mock values, not a verified configuration of any product.\""],
     ["Is the phone a separate channel?", "\"No. In this lab the mock phone is on the same origin, so the requester can reach it. Do not describe it as a separate approval channel.\""],
     ["Why 422 for refusals?", "\"A refusal is the system working. The browser logs a 4xx as an error, so the console shows it as a deliberate refusal.\""],
