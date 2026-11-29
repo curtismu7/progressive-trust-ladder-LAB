@@ -99,8 +99,10 @@ describe('the page', () => {
   });
 
   it('the P key toggles presenter mode, Esc leaves it, and modifier keys and typing in a field do not', async () => {
+    sessionStorage.setItem('ptl-mode-seen-mock', '1'); // an open modal swallows keys (Esc closes it first): start with it already dismissed
     const { container } = setup();
     await screen.findByRole('button', { name: 'Sign in' });
+    expect(screen.queryByTestId('mode-modal')).toBeNull();
     const app = () => container.querySelector('.app');
     fireEvent.keyDown(window, { key: 'p', ctrlKey: true });
     fireEvent.keyDown(window, { key: 'p', metaKey: true });
