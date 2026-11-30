@@ -18,14 +18,29 @@ const setup = () => {
 };
 
 describe('the page', () => {
-  it('says MOCK on the banner and shows the four rungs with rung 0 current', async () => {
+  it('opens on the MOCK modal (no banner) and shows the four rungs with rung 0 current', async () => {
     setup();
-    const banner = await screen.findByText(/MOCK\. Simulated\. No real company, no PingOne tenant/);
-    expect(banner).toBeInTheDocument();
-    expect(banner.textContent).not.toMatch(/bank|airline|AirGuard/i); // the banner is the same on every vertical
+    const modal = await screen.findByTestId('mode-modal');
+    expect(modal).toHaveAttribute('data-mode', 'mock');
+    expect(modal.textContent).toMatch(/^MOCKSimulated: no real company, no PingOne tenant, no real money/);
+    expect(modal.textContent).toMatch(/every proof is minted by this lab/);
+    expect(modal.textContent).toMatch(/mock phone is same-origin, so the requester can reach it/);
+    expect(modal.textContent).not.toMatch(/bank|airline|AirGuard/i); // the modal line is the same on every vertical
+    expect(screen.queryByTestId('banner')).toBeNull();
+    expect(document.querySelector('main > .banner')).toBeNull();
     const ladder = screen.getByRole('list', { name: 'Trust ladder' });
     expect(within(ladder).getAllByRole('listitem')).toHaveLength(4);
     expect(within(ladder).getAllByRole('listitem')[0]).toHaveAttribute('aria-current', 'step');
+  });
+
+  it('Got it closes the modal, and it stays away for the rest of the session', async () => {
+    const { user } = setup();
+    await user.click(await screen.findByTestId('mode-modal-ok'));
+    expect(screen.queryByTestId('mode-modal')).toBeNull();
+    cleanup();
+    render(<App api={createApi(createFakeServer().fetchImpl)} />);
+    await screen.findByRole('button', { name: 'Sign in' });
+    expect(screen.queryByTestId('mode-modal')).toBeNull();
   });
 
   it('signs in, shows the rung, and never shows a redirect login', async () => {
@@ -73,19 +88,21 @@ describe('the page', () => {
     expect(document.querySelector('img[src="x"]')).toBeNull();
   });
 
-  it('presenter mode turns on large text, hides the raw trace and keeps the banner', async () => {
+  it('presenter mode turns on large text, hides the raw trace and has no banner', async () => {
     const { user, container } = setup();
     const toggle = await screen.findByRole('button', { name: /Presenter mode/ });
     await user.click(toggle);
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
     expect(container.querySelector('.app')).toHaveClass('app--presenter');
-    expect(screen.getByTestId('banner')).toBeInTheDocument();
+    expect(screen.queryByTestId('banner')).toBeNull();
     expect(container.querySelector('.card--raw')).not.toBeNull(); // hidden by CSS in presenter mode, still in the DOM
   });
 
   it('the P key toggles presenter mode, Esc leaves it, and modifier keys and typing in a field do not', async () => {
+    sessionStorage.setItem('ptl-mode-seen-mock', '1'); // an open modal swallows keys (Esc closes it first): start with it already dismissed
     const { container } = setup();
     await screen.findByRole('button', { name: 'Sign in' });
+    expect(screen.queryByTestId('mode-modal')).toBeNull();
     const app = () => container.querySelector('.app');
     fireEvent.keyDown(window, { key: 'p', ctrlKey: true });
     fireEvent.keyDown(window, { key: 'p', metaKey: true });
@@ -95,7 +112,7 @@ describe('the page', () => {
     expect(app()).not.toHaveClass('app--presenter');
     fireEvent.keyDown(window, { key: 'p' });
     expect(app()).toHaveClass('app--presenter');
-    expect(screen.getByTestId('banner')).toBeInTheDocument();
+    expect(screen.queryByTestId('banner')).toBeNull();
     fireEvent.keyDown(screen.getByLabelText(/Amount/), { key: 'Escape' });
     expect(app()).not.toHaveClass('app--presenter');
     fireEvent.keyDown(window, { key: 'P' });
@@ -117,7 +134,7 @@ describe('the Mock | Live mode dropdown', () => {
     await user.selectOptions(modeSelect, 'real'); // a disabled option cannot be chosen
     expect(screen.getByTestId('live-note')).toBeEmptyDOMElement(); // a refused Real sends nothing and changes nothing
     expect(modeSelect).toHaveValue('mock');
-    expect(screen.getByTestId('banner')).toHaveTextContent(/^MOCK\. Simulated\./);
+    expect(screen.getByTestId('mode-modal')).toHaveAttribute('data-mode', 'mock'); // a refused Real never turns the modal to REAL
     await waitFor(() => expect(screen.getByTestId('live-note')).toBeEmptyDOMElement());
   });
 });

@@ -12,7 +12,7 @@ Catalog: D29 (a real row in the demo catalog, not a placeholder)
 
 **Live mode.** This lab has no live provider and never had one. The header's Live button answers with that, and the page stays in Mock. Setting `PTL_LAB_MODE=live` (in the environment or the shared settings file) is ignored: the server prints the same message at start and opens in Mock.
 
-The banner on the page says the same thing, on every view, and it stays in presenter mode.
+The page opens on a MOCK modal that says the same thing (once per browser session; Got it or Esc closes it).
 
 ## Run from a clone
 
@@ -62,7 +62,7 @@ The Docker host port is `HOST_PORT` (default 6211, keep it in 6200-6249).
 
 ## Mock and live modes
 
-The header has a **Mock | Live** toggle on the page (the lab is one page). Mock is pressed, and the chip beside it reads `Mode: mock (offline)`. Pressing Live shows the refusal text under the header and changes nothing else. The banner always names the mode the page is in.
+The header has a **Mock | Live** toggle on the page (the lab is one page). Mock is pressed, and the chip beside it reads `Mode: mock (offline)`. Pressing Live shows the refusal text under the header and changes nothing else. The modal names the mode the page is in.
 
 ## Health, doctor and reset
 
@@ -80,7 +80,7 @@ The app answers `GET /api/health` with `demo-health/1` (public, GET only, no det
 { "schema": "demo-health/1", "at": "<iso>", "state": "ready", "runtime": "mock", "demo": { "id": "progressive-trust-ladder", "name": "Progressive trust ladder", "version": "<v>" } }
 ```
 
-Presenter mode: the button in the header, or the P key (Esc leaves it). It enlarges the text and hides the raw trace and proofs; the banner stays. Ctrl, Cmd and Alt combinations, and keys typed in a field, are ignored. The presenter script is [docs/talk-track.md](docs/talk-track.md); the page shows the same text.
+Presenter mode: the button in the header, or the P key (Esc leaves it). It enlarges the text and hides the raw trace and proofs. Ctrl, Cmd and Alt combinations, and keys typed in a field, are ignored. The presenter script is [docs/talk-track.md](docs/talk-track.md); the page shows the same text.
 
 ## Docker (optional)
 
@@ -164,7 +164,7 @@ Refusals are HTTP 422 with the core's reason. Every change returns a `traceparen
 
 Loopback Host check (a duplicate Host is refused); every request must be same-origin (`Origin` and `Sec-Fetch-Site`); no proxy header is trusted and `X-Forwarded-*` is never read. A netguard refuses and records every non-loopback TCP connect, UDP send and UDP connect, DNS lookup and resolve, and fetch; `npm run doctor` and the tests prove it, and a test asserts the app's own flows make zero attempts. Login is never a redirect: sign-in is a button that posts to the API. Text from the server is rendered as text, never as markup. The sign-in here is an in-process mock that mints a labelled proof; it is not the guarded mock-sign-in of rule 11 (there is no `IDP=mock` switch), and it can only be reached on loopback.
 
-**Known limit (S1).** The mock phone is a same-origin endpoint on the same server, so the requester can reach it: a payment or a script in this page could approve a request. A real phone is a separate channel (UNVERIFIED for any real product). This lab does not add authentication to the phone; the banner says so, and the test that checks the requester cannot approve through the payment path is named accordingly.
+**Known limit (S1).** The mock phone is a same-origin endpoint on the same server, so the requester can reach it: a payment or a script in this page could approve a request. A real phone is a separate channel (UNVERIFIED for any real product). This lab does not add authentication to the phone; the MOCK modal says so, and the test that checks the requester cannot approve through the payment path is named accordingly.
 
 ### Layout
 

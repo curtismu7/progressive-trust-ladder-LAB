@@ -89,7 +89,7 @@ pre { background: var(--surface-2); color: var(--text); border: 1px solid var(--
 .edge--dashed .react-flow__edge-path { stroke-dasharray: 6 4; }
 .edge--hot .react-flow__edge-path { stroke: var(--focus); stroke-width: 3; }
 
-/* Presenter mode: large text, raw data hidden. The banner stays. */
+/* Presenter mode: large text, raw data hidden. */
 .app--presenter { font-size: 20px; }
 .app--presenter h2 { font-size: 22px; }
 .app--presenter button { min-height: 56px; font-size: 18px; }
