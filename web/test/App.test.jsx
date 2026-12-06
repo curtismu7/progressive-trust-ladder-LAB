@@ -222,3 +222,45 @@ describe('the flow diagram', () => {
   });
 });
 
+
+describe('the agent chat drives the lab (rule 31, sweep §5)', () => {
+  it('a fresh load shows the chat panel first in main, above the ladder', async () => {
+    setup();
+    const chat = await screen.findByTestId('chat-panel');
+    const main = document.querySelector('main');
+    const kids = [...main.children];
+    expect(kids.indexOf(chat)).toBeLessThan(kids.findIndex((n) => n.tagName === 'P' && n.className.includes('head__intro')));
+    expect(within(chat).getByTestId('chat-note')).toHaveTextContent(/SIMULATED/i);
+  });
+
+  it('a starter sends and the reply quotes the engine; the typed box sends too', async () => {
+    const { user } = setup();
+    const chat = await screen.findByTestId('chat-panel');
+    await user.click(within(chat).getAllByTestId('chat-starter')[0]);
+    expect(await within(chat).findByText('Fake chat reply for testing.')).toBeInTheDocument();
+    await user.type(within(chat).getByTestId('chat-input'), 'Book a $150 seat');
+    await user.click(within(chat).getByTestId('chat-send'));
+    expect(await within(chat).findAllByText('Fake chat reply for testing.').then((x) => x.length)).toBe(2);
+  });
+
+  it('the chat survives a failing /api/chat (error line, not a thrown promise)', async () => {
+    const fake = createFakeServer();
+    const api = createApi(async (url, init = {}) => {
+      if (String(url) === '/api/chat' && init.method === 'POST') return { status: 400, json: async () => ({ error: 'bad_message', message: 'The message is empty.' }) };
+      return fake.fetchImpl(url, init);
+    });
+    const user = userEvent.setup();
+    render(<App api={api} />);
+    const chat = await screen.findByTestId('chat-panel');
+    await user.type(within(chat).getByTestId('chat-input'), 'x');
+    await user.click(within(chat).getByTestId('chat-send'));
+    expect(await within(chat).findByTestId('chat-msg-agent')).toHaveTextContent(/empty/);
+  });
+
+  it('the ladder cards stay on the page below the chat', async () => {
+    setup();
+    await screen.findByTestId('chat-panel');
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send payment' })).toBeInTheDocument();
+  });
+});

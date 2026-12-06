@@ -51,6 +51,7 @@ export function createFakeServer() {
       return ok();
     },
     'POST /api/reset': () => { s.rung = 0; s.risk = 0; s.pending = []; s.history = []; s.proofs = { signIn: null, stepUp: null }; return ok(); },
+    'POST /api/chat': (b) => result(200, { mode: 'mock', reply: 'Fake chat reply for testing.', ok: true, run: { call: 'transact', ok: true, rung: s.rung, rungName: NAMES[s.rung], reason: null } }),
   };
 
   // The fetch the UI uses. Unknown routes are a 404, as on the server.

@@ -13,6 +13,7 @@ import { DEFAULT_WORKSPACE, validWorkspaceId } from './workspace.js';
 import { LIVE_UNAVAILABLE, resolvePort } from './config.js';
 import { loadStories, DEFAULT_VERTICAL } from './stories.js';
 import { loadTalkTrack } from './talkTrack.js';
+import { mountChat } from './chatRoutes.js';
 import { shelfInfo } from './shelfLink.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -163,6 +164,10 @@ export function createApp({
     res.json({ ok: true, reason: null, rung: 0, rungName: 'public', trace: entry, state: session.snapshot() });
   });
 
+  // The chat (rule 31): mounted inside the api router, before its 404 — same loopback Host check,
+  // same-origin writes and 1 kB JSON limit. Mock only (this lab refuses Real): the interpreter
+  // drives the SAME session instance the routes drive; the engine picks the rung, never the chat.
+  mountChat(api, { session });
   api.use((_req, res) => res.status(404).json({ error: 'not_found' }));
   app.get('/api/shelf', (_req, res) => { res.set('Cache-Control', 'no-store'); res.json(shelfInfo()); }); // the header "Shelf" button
   app.use('/api', api);
