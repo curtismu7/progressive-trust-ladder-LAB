@@ -17,8 +17,8 @@ const host = resolveBind();
 const mode = resolveLabMode();
 if (liveRequested()) console.warn(`[progressive-trust-ladder] PTL_LAB_MODE=live ignored: ${LIVE_UNAVAILABLE}`);
 const workspace = resolveWorkspace();
-const stories = loadStories();
-const customer = loadCustomerConfig({ file: process.env.PTL_CUSTOMER_CONFIG || DEFAULT_FILE, verticals: [...stories.keys()] });
+const customer = loadCustomerConfig({ file: process.env.PTL_CUSTOMER_CONFIG || DEFAULT_FILE });
+const stories = loadStories(undefined, customer.config.cast?.brand);
 if (customer.errors.length) {
   console.error(`[progressive-trust-ladder] customer config refused: ${customer.file}`);
   for (const e of customer.errors) console.error(`  - ${e}`);

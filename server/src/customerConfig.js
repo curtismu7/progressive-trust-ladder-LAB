@@ -1,6 +1,6 @@
 // Optional customer.config.json (git-ignored; the example is committed as customer.config.example.json). It re-skins the demo for
-// one customer: a display name, a vertical pack and one brand colour. It is read once at startup and may be shared with a customer,
-// so it never holds credentials: a key whose name looks like one is refused. Without the file the defaults are fictional.
+// one customer: a display name, a vertical pack and one brand colour. An optional cast.brand preserves a colleague's own airline label.
+// It is read once at startup and may be shared with a customer, so it never holds credentials: a key whose name looks like one is refused.
 // The brand colour reaches the page as CSS tokens (--brand, --brand-on), never as inline markup.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 export const DEFAULT_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../customer.config.json');
 export const MAX_BYTES = 64 * 1024;
 export const MAX_DEPTH = 6;
-const TOP = ['name', 'vertical', 'brand'];
+const TOP = ['name', 'vertical', 'brand', 'cast'];
 const SECRETISH = /secret|password|token|key|credential/i;
 const HEX = /^#[0-9a-f]{6}$/i;
 const VERTICAL = /^[a-z][a-z0-9-]{0,39}$/;
@@ -72,7 +72,7 @@ function credentialKeys(v, at, out) {
 }
 
 // Pure check of a parsed file. Returns { config, errors }: config is the sanitized settings, and only when errors is empty.
-export function validateCustomerConfig(raw, { verticals = null } = {}) {
+export function validateCustomerConfig(raw) {
   if (!isObject(raw)) return { config: {}, errors: ['file: must be a JSON object'] };
   if (depthOf(raw) > MAX_DEPTH) return { config: {}, errors: [`file: nested deeper than ${MAX_DEPTH} levels`] };
   const errors = [];
@@ -85,8 +85,10 @@ export function validateCustomerConfig(raw, { verticals = null } = {}) {
     else errors.push('name: must be 1 to 40 plain characters (no markup)');
   }
   if (raw.vertical !== undefined) {
-    if (typeof raw.vertical === 'string' && VERTICAL.test(raw.vertical) && (!verticals || verticals.includes(raw.vertical))) config.vertical = raw.vertical;
-    else errors.push(`vertical: must be one of ${verticals ? verticals.join(', ') : 'a lowercase id such as bank'}`);
+    if (typeof raw.vertical === 'string' && VERTICAL.test(raw.vertical)) config.vertical = raw.vertical;
+    else errors.push(`vertical: must be a lowercase id such as bank`);
+    // Unknown packs intentionally fall back to airlines at app startup; no customer-specific pack is guessed.
+
   }
   if (raw.brand !== undefined) {
     if (!isObject(raw.brand)) errors.push('brand: must be an object');
@@ -103,11 +105,19 @@ export function validateCustomerConfig(raw, { verticals = null } = {}) {
       }
     }
   }
+  if (raw.cast !== undefined) {
+    if (!isObject(raw.cast)) errors.push('cast: must be an object');
+    else {
+      for (const k of Object.keys(raw.cast)) if (k !== 'brand') errors.push(`cast.${k}: unknown field`);
+      if (plainText(raw.cast.brand, 40)) config.cast = { brand: raw.cast.brand.trim() };
+      else errors.push('cast.brand: must be 1 to 40 plain characters (no markup)');
+    }
+  }
   return errors.length ? { config: {}, errors } : { config, errors };
 }
 
 // Reads and checks the file. An absent file is not an error: the defaults are used. -> { present, file, config, errors }
-export function loadCustomerConfig({ file, verticals = null }) {
+export function loadCustomerConfig({ file }) {
   let st;
   try { st = fs.statSync(file); } catch { return { present: false, file, config: {}, errors: [] }; }
   if (st.size > MAX_BYTES) return { present: true, file, config: {}, errors: [`file: larger than ${MAX_BYTES} bytes`] };
@@ -116,5 +126,5 @@ export function loadCustomerConfig({ file, verticals = null }) {
   if (textDepth(text) > MAX_DEPTH) return { present: true, file, config: {}, errors: [`file: nested deeper than ${MAX_DEPTH} levels`] };
   let parsed;
   try { parsed = JSON.parse(text); } catch { return { present: true, file, config: {}, errors: ['file: not valid JSON'] }; }
-  return { present: true, file, ...validateCustomerConfig(parsed, { verticals }) };
+  return { present: true, file, ...validateCustomerConfig(parsed) };
 }

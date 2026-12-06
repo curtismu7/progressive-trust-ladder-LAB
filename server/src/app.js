@@ -48,11 +48,12 @@ const validAmount = (v) => Number.isSafeInteger(v) && v >= 1 && v <= MAX_AMOUNT;
 
 export function createApp({
   clock = () => Date.now(), webDist = DEFAULT_WEB_DIST, diagrams = loadDiagrams(), workspace = DEFAULT_WORKSPACE,
-  customer = {}, stories = loadStories(), talkTrack = loadTalkTrack(), allowedHosts = parseAllowedHosts(), port = resolvePort(),
+  customer = {}, stories, talkTrack = loadTalkTrack(), allowedHosts = parseAllowedHosts(), port = resolvePort(),
 } = {}) {
+  stories ??= loadStories(undefined, customer.cast?.brand);
   if (!validWorkspaceId(workspace)) throw new TypeError('createApp: workspace must match [a-z0-9-]{1,32}');
-  const story = stories.get(customer.vertical || DEFAULT_VERTICAL);
-  if (!story) throw new TypeError(`createApp: no story pack for vertical ${customer.vertical}`);
+  const vertical = stories.has(customer.vertical) ? customer.vertical : DEFAULT_VERTICAL;
+  const story = stories.get(vertical);
 
   const session = createSession({ clock, workspace });
 

@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { validateCustomerConfig, loadCustomerConfig, MAX_BYTES, isPurple } from '../src/customerConfig.js';
 import { runChecks } from '../src/doctor.js';
 import { createApp } from '../src/app.js';
+import { AIRLINE } from '../src/brand/airlineBrand.js';
+import { OVERRIDE_BRAND } from './brandFixtures.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -19,11 +21,15 @@ test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 const fileWith = (name, text) => { const f = path.join(dir, name); fs.writeFileSync(f, text); return f; };
 
 test('the committed example is valid and the sanitized brand has an on-colour', () => {
-  const r = validateCustomerConfig(example, { verticals: ['airlines'] });
+  const r = validateCustomerConfig(example);
   assert.deepEqual(r.errors, []);
-  assert.equal(r.config.name, 'AirGuard Airlines');
+  assert.equal(r.config.name, AIRLINE.name);
   assert.equal(r.config.brand.primary, '#1f7a45');
   assert.match(r.config.brand.on, /^#(ffffff|051727)$/);
+});
+
+test('a colleague cast.brand is accepted and sanitized; other cast fields are refused', () => {
+  assert.deepEqual(validateCustomerConfig({ cast: { brand: ` ${OVERRIDE_BRAND} ` } }).config, { cast: { brand: OVERRIDE_BRAND } });
 });
 
 test('refused: a purple brand colour (violet, and indigo)', () => {
@@ -39,6 +45,9 @@ test('refused: markup or control characters in the name', () => {
   assert.match(validateCustomerConfig({ name: '<img src=x>' }).errors.join(';'), /plain characters/);
   assert.match(validateCustomerConfig({ name: 'Bank\u0007' }).errors.join(';'), /plain characters/);
   assert.match(validateCustomerConfig({ name: 'x'.repeat(41) }).errors.join(';'), /plain characters/);
+  assert.match(validateCustomerConfig({ cast: { brand: '<img src=x>' } }).errors.join(';'), /cast.brand.*plain characters/);
+  assert.match(validateCustomerConfig({ cast: { agent: 'x' } }).errors.join(';'), /cast.agent: unknown field/);
+  assert.match(validateCustomerConfig({ cast: 'x' }).errors.join(';'), /cast: must be an object/);
 });
 
 test('refused: a key whose name looks like a credential, at any depth', () => {
@@ -64,10 +73,10 @@ test('refused: nesting deeper than 6 levels (checked on the raw text too)', () =
   assert.match(validateCustomerConfig(nested).errors.join(';'), /nested deeper/);
 });
 
-test('refused: bad JSON, unknown fields, and a vertical that is not in the pack list', () => {
+test('bad JSON, unknown fields, and a malformed vertical are refused; an unknown vertical id falls back at app startup', () => {
   assert.match(loadCustomerConfig({ file: fileWith('bad.json', '{"name":') }).errors.join(';'), /not valid JSON/);
   assert.match(validateCustomerConfig({ name: 'x', colour: 'red' }).errors.join(';'), /unknown field/);
-  assert.match(validateCustomerConfig({ vertical: 'space' }, { verticals: ['bank', 'travel'] }).errors.join(';'), /must be one of bank, travel/);
+  assert.deepEqual(validateCustomerConfig({ vertical: 'space' }), { config: { vertical: 'space' }, errors: [] });
   assert.match(validateCustomerConfig({ vertical: 'Bank!' }).errors.join(';'), /vertical/);
 });
 
@@ -89,7 +98,7 @@ test('the app serves only the validated customer settings on GET /api/config', a
   try {
     const res = await fetch(`http://127.0.0.1:${server.address().port}/api/config`);
     const body = await res.json();
-    assert.equal(body.customer.name, 'AirGuard Airlines');
+    assert.equal(body.customer.name, AIRLINE.name);
     assert.equal(body.customer.brand.primary, '#1f7a45');
     assert.deepEqual(Object.keys(body.customer).sort(), ['brand', 'name', 'vertical']);
   } finally { await new Promise((r) => server.close(r)); }

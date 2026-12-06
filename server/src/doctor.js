@@ -92,7 +92,7 @@ export async function runChecks(env = process.env) {
   let packs = null;
   try { packs = loadStories(); add('story-packs', packs.size >= 3, `${packs.size} vertical packs render, every token defined (${[...packs.keys()].join(', ')})`); }
   catch (e) { add('story-packs', false, e.message.slice(0, 200)); }
-  const cc = loadCustomerConfig({ file: env.PTL_CUSTOMER_CONFIG || DEFAULT_FILE, verticals: packs ? [...packs.keys()] : null });
+  const cc = loadCustomerConfig({ file: env.PTL_CUSTOMER_CONFIG || DEFAULT_FILE });
   if (cc.errors.length) add('customer-config', false, `${cc.errors.length} problem(s): ${cc.errors.slice(0, 3).join('; ')}`);
   else add('customer-config', true, cc.present ? 'customer.config.json is valid' : 'no customer.config.json: the fictional defaults are used');
 

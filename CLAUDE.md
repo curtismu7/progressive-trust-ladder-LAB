@@ -1,6 +1,6 @@
 # progressive-trust-ladder-LAB (D29)
 
-Demo tier standalone, Node 26 only, Docker (OrbStack) only. A traveller's chat agent at AirGuard Airlines (fictional; the default `airlines` story pack) moves up a ladder of trust as risk and booking size rise: 0 public, 1 signed in, 2 step-up satisfied, 3 CIBA approved. Each rung is gated by a proof. MOCK only: no tenant, no outbound network. Live is refused (no live provider). Repo: `curtismu7/progressive-trust-ladder-LAB` (internal; created by the owner).
+Demo tier standalone, Node 26 only, Docker (OrbStack) only. A traveller's chat agent at PingAir Airlines (fictional; the default `airlines` story pack) moves up a ladder of trust as risk and booking size rise: 0 public, 1 signed in, 2 step-up satisfied, 3 CIBA approved. Each rung is gated by a proof. MOCK only: no tenant, no outbound network. Live is refused (no live provider). Repo: `curtismu7/progressive-trust-ladder-LAB` (internal; created by the owner).
 
 ## Layout
 - `core/` pure rung model (`src/ladder.js`), mock CIBA store and approver (`src/ciba.js`), vendored step-up helpers (`src/stepup.js`). No I/O.
@@ -12,8 +12,9 @@ Demo tier standalone, Node 26 only, Docker (OrbStack) only. A traveller's chat a
 ## Commands
 - Setup once per clone: `npm ci` (also sets `core.hooksPath .githooks`) and `brew install gitleaks` (the pre-commit hook refuses commits without it).
 - `npm run build`, `npm test`, `npm run doctor`, `npm run reset`, `npm run talk-track`, `npm run content-pack`, `npm run e2e`, `npm start` (port 6211, `PTL_PORT` 6200-6249).
-- Node tests use the glob `node --test test/*.test.js`, never a directory. Run on Node 26 only.
+- Node tests use the glob `node --test test/*.test.js src/brand/*.test.mjs`, never a directory. Run on Node 26 only.
 
+- `server/src/brand/` is an unchanged copied shared package. The airline story loader supplies its firm name from `AIRLINE`; its talk-track prose is pinned to the same shared brand by tests.
 ## Rules that bite
 - Settings: the one shared `~/Development/.env` (`STANDALONE_ENV` overrides), read through `util.parseEnv` taking ONLY `PTL_LAB_MODE`. No per-app `.env` loader. A bare `MODE` is never read. `live` is ignored with a start-up message (the lab opens in Mock); a non-mode value stops the server.
 - Do not import from pingone-signin-lab, diagram-studio or learning-hub. Copies are vendored and pinned: `stepup.js` body (sha256 in `core/test/vendor.test.js`), `vendor/diagram-validate.js` (sha256 in `server/src/doctor.js`, pinned again in `server/test/repo.test.js`). The shared stylesheet must stay byte-identical to `AI-DEMO-Standalone/shared/standalone-ui.css`; run `check-drift.sh` and `check-css.sh` from that repo.

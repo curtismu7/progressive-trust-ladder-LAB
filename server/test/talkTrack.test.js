@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { loadTalkTrack, loadTalkTrackData, renderTalkTrack, checkTalkTrackData, TALK_TRACK_FILE, TALK_TRACK_DATA, MAX_TALK_TRACK_BYTES } from '../src/talkTrack.js';
 import { startApp } from './helpers.js';
+import { AIRLINE, findRetiredNames } from '../src/brand/airlineBrand.js';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ptl-talk-'));
 test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -34,6 +35,12 @@ test('the data covers the path: a step for each rung, a Reset step, the limits, 
   assert.match(text, /\*\*Mock \| Live\*\*/);
   assert.match(text, /\*\*P\*\* key; \*\*Esc\*\* leaves it/);
   assert.match(text, /300 or less needs rung 1/);
+});
+
+test('the prose names the shared airline and carries no retired airline name', () => {
+  const text = renderTalkTrack(loadTalkTrackData());
+  assert.ok(text.includes(`pack (${AIRLINE.name}, a fictional airline)`));
+  assert.deepEqual(findRetiredNames(text), []);
 });
 
 test('a data file that breaks the shape is refused, naming the problem', () => {

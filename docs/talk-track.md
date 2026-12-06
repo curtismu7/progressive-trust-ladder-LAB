@@ -1,6 +1,6 @@
 # Talk track: the progressive trust ladder
 
-Presenter path, about 8 minutes. Everything on screen is MOCK: no real company, no PingOne tenant, no real money. Say that first, then read the MOCK modal the page opens with. The vertical words on the page come from the customer's vertical (`customer.config.json`); the default is the airlines pack (AirGuard Airlines, a fictional airline). The numbers below are the real limits of this lab.
+Presenter path, about 8 minutes. Everything on screen is MOCK: no real company, no PingOne tenant, no real money. Say that first, then read the MOCK modal the page opens with. The vertical words on the page come from the customer's vertical (`customer.config.json`); the default is the airlines pack (PingAir Airlines, a fictional airline). The numbers below are the real limits of this lab.
 
 ## Before you start
 
@@ -55,7 +55,7 @@ Presenter path, about 8 minutes. Everything on screen is MOCK: no real company, 
 
 ## What to say if asked
 
-- **Is this a real airline?** "No. AirGuard Airlines and every vertical name are fictional. It is a mock, and the modal said so when the page opened."
+- **Is this a real airline?** "No. PingAir Airlines and every vertical name are fictional. It is a mock, and the modal said so when the page opened."
 - **Are the tokens real?** "They are minted by this lab and labelled MOCK. The claim values and the windows are mock values, not a verified configuration of any product."
 - **Is the phone a separate channel?** "No. In this lab the mock phone is on the same origin, so the requester can reach it. Do not describe it as a separate approval channel."
 - **Why 422 for refusals?** "A refusal is the system working. The browser logs a 4xx as an error, so the console shows it as a deliberate refusal."

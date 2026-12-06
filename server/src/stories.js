@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { AIRLINE } from './brand/airlineBrand.js';
 
 export const STORY_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../data/stories');
 export const STORY_SCHEMA = 'ptl-story/1';
@@ -16,6 +17,9 @@ const REQUIRED_OUTCOME = ['approved', 'denied', 'approval_expired'];
 const RUNG_COUNT = 4;
 
 const nonEmpty = (v) => typeof v === 'string' && v.trim().length > 0;
+const withSharedBrand = (raw, customerBrand = null) => raw.id === AIRLINE.vertical
+  ? { ...raw, vocab: { ...raw.vocab, firm: customerBrand || AIRLINE.name } }
+  : raw;
 
 // Walks every string in the pack, resolving tokens. Returns { story, errors }.
 export function renderStory(raw, file = 'story') {
@@ -69,14 +73,14 @@ export function checkStoryShape(s, file) {
 }
 
 // Every pack in the directory, rendered and checked. Throws with all the problems when any pack is refused.
-export function loadStories(dir = STORY_DIR) {
+export function loadStories(dir = STORY_DIR, customerBrand = null) {
   const problems = [];
   const out = new Map();
   for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.json')).sort()) {
     const file = path.join(dir, f);
     let raw;
     try { raw = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { problems.push(`${f}: not valid JSON`); continue; }
-    const { story, errors } = renderStory(raw, f);
+    const { story, errors } = renderStory(withSharedBrand(raw, customerBrand), f);
     const shape = errors.length ? [] : checkStoryShape(story, f);
     problems.push(...errors, ...shape);
     if (!errors.length && !shape.length) out.set(story.id, Object.freeze(story));
