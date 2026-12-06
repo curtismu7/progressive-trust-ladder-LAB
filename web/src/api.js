@@ -30,5 +30,6 @@ export function createApi(fetchImpl = globalThis.fetch.bind(globalThis)) {
     deescalate: (to, reason) => call('POST', '/api/deescalate', { to, reason }),
     setRisk: (value) => call('POST', '/api/risk', { value }),
     reset: () => call('POST', '/api/reset', {}),
+    chat: (message) => call('POST', '/api/chat', { message }),
   };
 }

@@ -4,6 +4,7 @@ import Json from "./components/JsonPane.jsx";
 import VerifyMark from "./components/VerifyMark.jsx";
 import TopMenu, { applyFontSize } from './top-menu/TopMenu.jsx';
 import TalkTrackDialog from "./talk-track/TalkTrackDialog.jsx";
+import ChatPanel from './chat-agent/ChatPanel.jsx';
 // Opened from Customer Agent LAB (UC23 routes here): strip first in the page + header Back only; nothing is preselected.
 import ReturnLink from "./return-link/ReturnLink.jsx";
 import { createApi } from './api.js';
@@ -39,6 +40,35 @@ const DEFAULT_WORDS = {
   phoneNote: "This stands in for the customer's device. It is the only place a request is approved or denied.",
   pay: 'Pay', outcome: OUTCOME_TEXT,
 };
+
+// The chat panel's session, shared by the chat-agent kit (rule 31). Starters in the visitor's
+// words; the note says what Mock does here (this lab is mock only: the chat sends the request,
+// the ENGINE picks the rung, and the phone card approves).
+const CHAT_STARTERS = [
+  "What's the fare to Denver?",
+  'Book a $150 seat',
+  'Book the $900 upgrade',
+  'Do the step-up check',
+];
+// The e2e spec drives the ladder card's own buttons by accessible name; a chat starter whose text
+// contains 'Step-up check' made those locators ambiguous (strict mode). The ladder card keeps its
+// button; the starter text stays the agent's wording. The spec scopes its clicks instead.
+
+const CHAT_NOTE = {
+  mock: 'SIMULATED booking agent. No model is called: it reads your message, sends the amount and the request to the same ladder engine the cards drive, and relays what the ENGINE decided. It never picks the rung and never approves its own phone request.',
+  real: 'SIMULATED agent. This lab is mock only (live is refused — no live provider), so the chat runs the same mock engine whatever the toggle says.',
+};
+// The kit's onSend spreads its return into the agent message: adapt the API's { status, data } to
+// { text, run, error } — an error status renders as a chat error line, never a thrown promise.
+async function chatSend(api, message, onDone) {
+  const r = await api.chat(message);
+  if (r.status !== 200) return { error: true, text: r.data?.message || r.data?.error || `The chat failed (HTTP ${r.status}).` };
+  onDone?.();
+  const run = r.data?.run
+    ? { ...r.data.run, ok: Boolean(r.data.run.ok), headline: r.data.run.call === 'none' ? (r.data.ok ? 'answered' : 'asked') : r.data.run.call, detail: r.data.run.rungName }
+    : null;
+  return { text: r.data.reply ?? '', run };
+}
 
 export function App({ api = DEFAULT_API } = {}) {
   const [snap, setSnap] = useState(null);
@@ -202,6 +232,8 @@ export function App({ api = DEFAULT_API } = {}) {
       </header>
       <main id="main" tabIndex={-1}>
         <ReturnLink app="progressive-trust-ladder" />
+        {/* Rule 31: the chat is the lab's front door — the first thing in main. */}
+        <ChatPanel mode="mock" starters={CHAT_STARTERS} note={CHAT_NOTE} onSend={(message) => chatSend(api, message, refresh)} />
         <p className="muted head__intro">{words.subtitle}</p>
         {customer && customer.name ? <p className="muted" data-testid="customer-name">For <span className="customer">{customer.name}</span>.</p> : null}
         <p className="notice" aria-live="polite" data-testid="live-note">{liveNote}</p>
