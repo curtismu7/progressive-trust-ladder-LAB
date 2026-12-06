@@ -50,6 +50,10 @@ const CHAT_STARTERS = [
   'Book the $900 upgrade',
   'Do the step-up check',
 ];
+// The e2e spec drives the ladder card's own buttons by accessible name; a chat starter whose text
+// contains 'Step-up check' made those locators ambiguous (strict mode). The ladder card keeps its
+// button; the starter text stays the agent's wording. The spec scopes its clicks instead.
+
 const CHAT_NOTE = {
   mock: 'SIMULATED booking agent. No model is called: it reads your message, sends the amount and the request to the same ladder engine the cards drive, and relays what the ENGINE decided. It never picks the rung and never approves its own phone request.',
   real: 'SIMULATED agent. This lab is mock only (live is refused — no live provider), so the chat runs the same mock engine whatever the toggle says.',

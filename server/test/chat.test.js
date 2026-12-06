@@ -120,3 +120,18 @@ test('the chat makes no outbound request: netguard attempts stay at zero across 
     assert.equal(netguardAttempts().length - before, 0);
   });
 });
+
+test('an amount-less booking phrase asks for the amount instead of guessing; the fare quote reads the engine tiers', async () => {
+  await withChat(async (base) => {
+    const before = await (await fetch(`${base}/api/state`)).json();
+    const j = await (await post(base, { message: 'send help' })).json();
+    assert.equal(j.ok, false);
+    assert.match(j.reply, /how much|amount/i);
+    const after = await (await fetch(`${base}/api/state`)).json();
+    assert.equal(after.history.length, before.history.length, 'nothing ran');
+    // The fare quote names the engine's own tiers (from the session snapshot, not a literal).
+    const fare = await (await post(base, { message: "What's the fare to Denver?" })).json();
+    assert.match(fare.reply, /up to \$300/);
+    assert.match(fare.reply, /up to \$600/);
+  });
+});

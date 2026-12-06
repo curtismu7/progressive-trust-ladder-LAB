@@ -64,9 +64,10 @@ export function mockTurn({ message }, deps = {}) {
 
   if (plan.kind === 'fare') {
     const st = s.snapshot();
+    const tiers = st.limits.tiers;
     return {
       ok: true,
-      reply: `The fare quote needs no proof: as a guest you can see prices, and booking is where the ladder starts. The engine's tiers: up to $300 needs signed-in, up to $600 needs the step-up, above that the phone approves (CIBA). Your rung right now: ${st.rung} (${st.rungName}). Say "Book a $150 seat" and the engine will ask for what it needs.`,
+      reply: `The fare quote needs no proof: as a guest you can see prices, and booking is where the ladder starts. The engine's tiers: up to $${tiers[0].upTo} needs signed-in, up to $${tiers[1].upTo} needs the step-up, above $${tiers[1].upTo} the phone approves (CIBA). Your rung right now: ${st.rung} (${st.rungName}). Say "Book a $150 seat" and the engine will ask for what it needs.`,
       run: run('none', true, 'fare_quote'),
     };
   }
@@ -93,10 +94,16 @@ export function mockTurn({ message }, deps = {}) {
     };
   }
 
-  // A booking/payment ask. The amount comes from the message (default the page's example); the
-  // ENGINE decides the rung from the amount tier and the risk floor. The chat relays its answer,
-  // including what proof the engine wants next.
-  const amount = plan.amount ?? 150;
+  // A booking/payment ask. The amount must be explicit: the engine decides the rung from the
+  // amount tier and the risk floor, so an amount-less phrase asks instead of guessing 150.
+  const amount = plan.amount;
+  if (amount === null) {
+    return {
+      ok: false,
+      reply: `How much is the booking? Name an amount (for example "Book a $150 seat" or "Book the $900 upgrade") and the engine will pick the proof it needs — the rung comes from the amount and the risk, not from me.`,
+      run: run('none', false, 'amount_required'),
+    };
+  }
   const first = s.transact(amount);
   if (first.ok) {
     return {

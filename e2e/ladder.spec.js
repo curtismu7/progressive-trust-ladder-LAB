@@ -18,6 +18,9 @@ test.afterEach(async ({ page }) => {
   expect(page.consoleErrors, 'console errors').toEqual([]);
 });
 
+// The ladder card's own buttons: scoped to the card so the chat panel's starters (which may say
+// 'Step-up check' in the agent's words) never make a role-name locator ambiguous.
+const ladderCard = (page) => page.locator('section[aria-labelledby="ladder-h"]');
 const status = (page) => page.getByRole('status');
 const rungHeading = (page, name) => page.getByRole('heading', { name: `Your trust level: ${name}` });
 
@@ -25,9 +28,9 @@ test('the ladder climbs 0 to 3 in the browser', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByTestId('banner')).toHaveCount(0);
   await expect(rungHeading(page, 'Guest browsing')).toBeVisible();
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await ladderCard(page).getByRole('button', { name: 'Sign in' }).click();
   await expect(rungHeading(page, 'Member signed in')).toBeVisible();
-  await page.getByRole('button', { name: 'Step-up check' }).click();
+  await ladderCard(page).getByRole('button', { name: 'Step-up check' }).click();
   await expect(rungHeading(page, 'Identity re-checked')).toBeVisible();
   await page.getByLabel(/Amount/).fill('800');
   await page.getByRole('button', { name: 'Ask phone to approve' }).click();
@@ -37,8 +40,8 @@ test('the ladder climbs 0 to 3 in the browser', async ({ page }) => {
 
 test('a payment above 600 is refused at rung 2 and allowed once the phone approves', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.getByRole('button', { name: 'Step-up check' }).click();
+  await ladderCard(page).getByRole('button', { name: 'Sign in' }).click();
+  await ladderCard(page).getByRole('button', { name: 'Step-up check' }).click();
   await page.getByLabel(/Amount/).fill('800');
   await page.getByRole('button', { name: 'Send payment' }).click();
   await expect(status(page)).toHaveText(/Payment: Not enough trust for this payment yet\. Rung 2\./);
@@ -52,8 +55,8 @@ test('a payment above 600 is refused at rung 2 and allowed once the phone approv
 
 test('the phone deny path refuses the payment and keeps rung 2', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.getByRole('button', { name: 'Step-up check' }).click();
+  await ladderCard(page).getByRole('button', { name: 'Sign in' }).click();
+  await ladderCard(page).getByRole('button', { name: 'Step-up check' }).click();
   await page.getByLabel(/Amount/).fill('900');
   await page.getByRole('button', { name: 'Ask phone to approve' }).click();
   await page.getByRole('button', { name: 'Deny on phone' }).click();
@@ -66,8 +69,8 @@ test('the phone deny path refuses the payment and keeps rung 2', async ({ page }
 
 test('a step down needs a reason and is recorded in the history', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.getByRole('button', { name: 'Step-up check' }).click();
+  await ladderCard(page).getByRole('button', { name: 'Sign in' }).click();
+  await ladderCard(page).getByRole('button', { name: 'Step-up check' }).click();
   await page.getByLabel('Step down to').selectOption('1');
   await page.getByRole('button', { name: 'Step down' }).click();
   await expect(status(page)).toHaveText(/Step down: a reason is required to step down\./);
@@ -79,8 +82,8 @@ test('a step down needs a reason and is recorded in the history', async ({ page 
 
 test('a risk score that rises refuses a payment that the amount alone would allow', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.getByRole('button', { name: 'Step-up check' }).click();
+  await ladderCard(page).getByRole('button', { name: 'Sign in' }).click();
+  await ladderCard(page).getByRole('button', { name: 'Step-up check' }).click();
   await page.locator('#risk').fill('96');
   await expect(page.getByTestId('risk-value')).toHaveText('96');
   await page.getByLabel(/Amount/).fill('100');
@@ -93,7 +96,7 @@ test('a risk score that rises refuses a payment that the amount alone would allo
 test('keyboard only: sign-in works with Tab and Enter', async ({ page }) => {
   await page.goto('/');
   // The shared TopMenu adds controls before the page's buttons; walk Tab until Sign in is focused.
-  await page.getByRole('button', { name: 'Sign in' }).focus();
+  await ladderCard(page).getByRole('button', { name: 'Sign in' }).focus();
   await page.keyboard.press('Enter');
   await expect(rungHeading(page, 'Member signed in')).toBeVisible();
 });
@@ -129,8 +132,8 @@ test('the diagram walks its steps and Reset restores positions', async ({ page }
 
 test('the Reset button clears the rung and the history', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.getByRole('button', { name: 'Step-up check' }).click();
+  await ladderCard(page).getByRole('button', { name: 'Sign in' }).click();
+  await ladderCard(page).getByRole('button', { name: 'Step-up check' }).click();
   await expect(rungHeading(page, 'Identity re-checked')).toBeVisible();
   await page.getByRole('button', { name: 'Reset', exact: true }).click();
   await expect(rungHeading(page, 'Guest browsing')).toBeVisible();
@@ -235,7 +238,7 @@ test('presenter mode: P toggles it, Esc leaves it, no banner appears, modifier k
 
 test('buttons that cannot act are aria-disabled, not disabled, and keep keyboard focus', async ({ page }) => {
   await page.goto('/');
-  const stepUp = page.getByRole('button', { name: 'Step-up check' });
+  const stepUp = ladderCard(page).getByRole('button', { name: 'Step-up check' });
   await expect(stepUp).toHaveAttribute('aria-disabled', 'true');
   expect(await stepUp.evaluate((el) => el.disabled), 'the disabled property is false').toBe(false);
   await stepUp.focus();
