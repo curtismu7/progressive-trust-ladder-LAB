@@ -6,6 +6,8 @@ import { App } from '../src/App.jsx';
 import { createApi } from '../src/api.js';
 import { setJsonView } from '../src/components/JsonPane.jsx';
 import { createFakeServer } from './fakeServer.js';
+import { AIRLINE, findRetiredNames } from '../../server/src/brand/airlineBrand.js';
+import { OVERRIDE_BRAND } from '../../server/test/brandFixtures.js';
 
 afterEach(() => cleanup());
 // The Form | JSON choice is shared module state (and persisted): every test starts in the Form view.
@@ -25,12 +27,21 @@ describe('the page', () => {
     expect(modal.textContent).toMatch(/^MOCKSimulated: no real company, no PingOne tenant, no real money/);
     expect(modal.textContent).toMatch(/every proof is minted by this lab/);
     expect(modal.textContent).toMatch(/mock phone is same-origin, so the requester can reach it/);
-    expect(modal.textContent).not.toMatch(/bank|airline|AirGuard/i); // the modal line is the same on every vertical
+    expect(modal.textContent).not.toMatch(/bank|airline/i); // the modal line is the same on every vertical
+    expect(findRetiredNames(modal.textContent)).toEqual([]);
     expect(screen.queryByTestId('banner')).toBeNull();
     expect(document.querySelector('main > .banner')).toBeNull();
+    const intro = await screen.findByText(new RegExp(`^At ${AIRLINE.name},`));
+    expect(findRetiredNames(intro.textContent)).toEqual([]);
     const ladder = screen.getByRole('list', { name: 'Trust ladder' });
     expect(within(ladder).getAllByRole('listitem')).toHaveLength(4);
     expect(within(ladder).getAllByRole('listitem')[0]).toHaveAttribute('aria-current', 'step');
+  });
+
+  it('a colleague cast.brand override wins in the rendered story', async () => {
+    render(<App api={createApi(createFakeServer(OVERRIDE_BRAND).fetchImpl)} />);
+    expect(await screen.findByText(new RegExp(`^At ${OVERRIDE_BRAND},`))).toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(`^At ${AIRLINE.name},`))).not.toBeInTheDocument();
   });
 
   it('Got it closes the modal, and it stays away for the rest of the session', async () => {
@@ -46,8 +57,8 @@ describe('the page', () => {
   it('signs in, shows the rung, and never shows a redirect login', async () => {
     const { user } = setup();
     await user.click(await screen.findByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Sign in: done. Rung 1 (Signed in).');
-    expect(screen.getByRole('heading', { name: 'Your rung: Signed in' })).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent('Sign in: done. Rung 1 (Member signed in).');
+    expect(screen.getByRole('heading', { name: 'Your trust level: Member signed in' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/');
     expect(document.body.innerHTML).not.toMatch(/authorize\?|response_mode=/);
   });
@@ -148,7 +159,7 @@ describe('buttons that cannot act', () => {
     stepUp.focus();
     await user.keyboard('{Enter}');
     expect(stepUp).toHaveFocus();
-    expect(screen.getByRole('heading', { name: 'Your rung: Public' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Your trust level: Guest browsing' })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Nothing sent yet.');
   });
 

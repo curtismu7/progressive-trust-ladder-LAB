@@ -1,6 +1,6 @@
 # Progressive trust ladder LAB
 
-A traveller's chat agent at AirGuard Airlines (a fictional airline, the default story) starts as a guest with no sign-in, and needs more proof as risk and booking size rise: signed in, an in-app step-up, then a CIBA approval on a mock phone.
+A traveller's chat agent at PingAir Airlines (a fictional airline, the default story) starts as a guest with no sign-in, and needs more proof as risk and booking size rise: signed in, an in-app step-up, then a CIBA approval on a mock phone.
 
 Tier: Demo
 Repo: https://github.com/curtismu7/progressive-trust-ladder-LAB
@@ -156,9 +156,9 @@ Refusals are HTTP 422 with the core's reason. Every change returns a `traceparen
 
 ### Vertical story packs and the customer config
 
-`server/data/stories/` holds one pack per vertical: `airlines` (the default, AirGuard Airlines), `bank`, `travel` and `healthcare`, all with fictional names. With no `customer.config.json`, or one without a `vertical`, the page tells the airlines story. A pack says the ladder in its own words. Strings may use `{{cast.<role>}}` and `{{vocab.<key>}}` tokens; every token must resolve, or the packs are refused at startup, and a test reads every vertical's raw file and fails on any undefined token. The numbers (the 300, 600 and 1000 tiers and the risk floors) are the same in every vertical.
+`server/data/stories/` holds one pack per vertical: `airlines` (the default, PingAir Airlines), `bank`, `travel` and `healthcare`, all with fictional names. With no `customer.config.json`, or one without a `vertical`, the page tells the airlines story. A pack says the ladder in its own words. Strings may use `{{cast.<role>}}` and `{{vocab.<key>}}` tokens; every token must resolve, or the packs are refused at startup, and a test reads every vertical's raw file and fails on any undefined token. The numbers (the 300, 600 and 1000 tiers and the risk floors) are the same in every vertical.
 
-`customer.config.json` (git-ignored; copy `customer.config.example.json`) sets a display name, the vertical and one brand colour. It is checked on every start and refused when it holds a purple brand colour, markup or control characters in the name, a key whose name looks like a credential, more than 64 KB, nesting deeper than 6, bad JSON, unknown fields, an unknown vertical, or a brand colour under 3:1 contrast on either page background (the shared stylesheet's light and dark backgrounds). The brand reaches the page as the `--brand` and `--brand-on` CSS tokens, on the customer name badge only.
+`customer.config.json` (git-ignored; copy `customer.config.example.json`) sets a display name, the vertical and one brand colour. An optional `cast.brand` string replaces the airline firm's name in the page (for example `"cast": { "brand": "Our Airline" }`). A colleague's old brand override keeps winning; remove the `cast` key to return to the shared PingAir Airlines name. It is checked on every start and refused when it holds a purple brand colour, markup or control characters in the name, a key whose name looks like a credential, more than 64 KB, nesting deeper than 6, bad JSON, unknown fields, a malformed vertical id, or a brand colour under 3:1 contrast on either page background (the shared stylesheet's light and dark backgrounds). A lowercase vertical id with no matching pack falls back to `airlines` rather than refusing startup; a malformed id is still a bad file. The brand reaches the page as the `--brand` and `--brand-on` CSS tokens, on the customer name badge only.
 
 ### Safety
 

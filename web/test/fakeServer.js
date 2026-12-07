@@ -1,9 +1,10 @@
 // An in-memory stand-in for the demo API, shaped like server/src/app.js. Used only by the web tests (no network).
 import diagram from '../../server/data/diagrams/progressive-trust-ladder.json' with { type: 'json' };
+import { loadStories } from '../../server/src/stories.js';
 
 const NAMES = ['Public', 'Signed in', 'Step-up satisfied', 'CIBA approved'];
 
-export function createFakeServer() {
+export function createFakeServer(brand) {
   const s = { rung: 0, risk: 0, pending: [], history: [], nextId: 1, proofs: { signIn: null, stepUp: null } };
   const snap = () => ({ mock: true, rung: s.rung, rungName: ['public', 'signed_in', 'step_up', 'ciba_approved'][s.rung], risk: s.risk, pending: null, cibaOutcome: null, proofs: s.proofs, history: s.history, trace: [] });
   const result = (status, body) => ({ status, data: body });
@@ -14,6 +15,7 @@ export function createFakeServer() {
     'GET /api/config': () => result(200, { mode: 'mock', live: { available: false, message: 'Live mode is not available in this lab: it has no live provider or tenant to talk to. It stays in Mock, which runs fully offline.' }, customer: { name: null, vertical: null, brand: null } }),
     // Rule 19: the toggle is server-side. Real is honestly unavailable here.    'GET /api/talk-track': () => result(200, { text: 'Mock talk track text.' }),
 
+    'GET /api/story': () => result(200, loadStories(undefined, brand).get('airlines')),
     'GET /api/info': () => result(200, { source: 'mock', realAvailable: false, realReason: 'Live mode is not available in this lab: it has no live provider or tenant to talk to. It stays in Mock, which runs fully offline.' }),
     'POST /api/mode': (b) => (b.source === 'real'
       ? result(409, { error: 'real_not_available', message: 'Live mode is not available in this lab: it has no live provider or tenant to talk to. It stays in Mock, which runs fully offline.' })

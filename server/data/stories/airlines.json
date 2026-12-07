@@ -10,7 +10,6 @@
     "provider": "the traveller sign-in"
   },
   "vocab": {
-    "firm": "AirGuard Airlines",
     "payment": "booking",
     "payments": "bookings",
     "pay": "Book",
