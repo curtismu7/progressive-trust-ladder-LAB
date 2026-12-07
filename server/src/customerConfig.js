@@ -109,8 +109,11 @@ export function validateCustomerConfig(raw) {
     if (!isObject(raw.cast)) errors.push('cast: must be an object');
     else {
       for (const k of Object.keys(raw.cast)) if (k !== 'brand') errors.push(`cast.${k}: unknown field`);
-      if (plainText(raw.cast.brand, 40)) config.cast = { brand: raw.cast.brand.trim() };
-      else errors.push('cast.brand: must be 1 to 40 plain characters (no markup)');
+      if (plainText(raw.cast.brand, 40)) {
+        const brand = raw.cast.brand.trim();
+        if (/\{\{|\}\}/.test(brand)) errors.push('cast.brand: must not hold a token');
+        else config.cast = { brand };
+      } else errors.push('cast.brand: must be 1 to 40 plain characters (no markup)');
     }
   }
   return errors.length ? { config: {}, errors } : { config, errors };

@@ -30,6 +30,11 @@ test('the committed example is valid and the sanitized brand has an on-colour', 
 
 test('a colleague cast.brand is accepted and sanitized; other cast fields are refused', () => {
   assert.deepEqual(validateCustomerConfig({ cast: { brand: ` ${OVERRIDE_BRAND} ` } }).config, { cast: { brand: OVERRIDE_BRAND } });
+  for (const brand of ['Bad {{vocab.firm}}', 'Bad }} brand']) {
+    const r = validateCustomerConfig({ cast: { brand } });
+    assert.match(r.errors.join(';'), /cast.brand: must not hold a token/);
+    assert.deepEqual(r.config, {});
+  }
 });
 
 test('refused: a purple brand colour (violet, and indigo)', () => {
