@@ -192,5 +192,8 @@ test('no k8s, SE, hosted, bare MODE or EC key generation is left in the repo', (
 });
 
 test('docker-compose passes a usable SHELF_URL into the container (the shelf button needs it)', () => {
-  assert.match(read('docker-compose.yml'), /^\s*SHELF_URL: \$\{SHELF_URL:-http:\/\/127\.0\.0\.1:4400\}\s*$/m);
+  // The default is the family lab-proxy demo-shelf URL (owner rule 2026-11-26: lab URLs use the
+  // lab-proxy hostname, never loopback). A local override still works: the default is only what
+  // compose fills in when SHELF_URL is unset.
+  assert.match(read('docker-compose.yml'), /^\s*SHELF_URL: \$\{SHELF_URL:-https:\/\/local\.ping-devops\.com:8443\/demo-shelf\}\s*$/m);
 });
